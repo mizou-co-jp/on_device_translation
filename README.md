@@ -59,7 +59,7 @@ final results = await translator.translateBatch([
 
 // Or receive each result as soon as it is ready (any order).
 translator
-    .translateStream(requests, source: 'en', target: 'de')
+    .translateStream([const TranslationRequest('Hello', id: 'greeting')], source: 'en', target: 'de')
     .listen((r) => print('${r.id}: ${r.targetText}'));
 
 // Identify the language.
