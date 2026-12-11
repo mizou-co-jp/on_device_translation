@@ -55,10 +55,14 @@ class OnDeviceTranslation {
   /// [LanguageStatus.installed] means the pair works offline now,
   /// [LanguageStatus.supported] means its data must be downloaded first with
   /// [prepare] (or `downloadIfNeeded: true`).
+  ///
+  /// [strategy] selects the model to check on iOS 26.4+
+  /// (`LanguageAvailability(preferredStrategy:)`).
   Future<LanguageStatus> languageStatus({
     required String source,
     required String target,
-  }) => _platform.languageStatus(source, target);
+    TranslationStrategy? strategy,
+  }) => _platform.languageStatus(source, target, strategy);
 
   /// Like [languageStatus], but the source language is identified from
   /// [text] (`LanguageAvailability.status(for:to:)`).
@@ -68,5 +72,31 @@ class OnDeviceTranslation {
   Future<LanguageStatus> languageStatusForText(
     String text, {
     required String target,
-  }) => _platform.languageStatusForText(text, target);
+    TranslationStrategy? strategy,
+  }) => _platform.languageStatusForText(text, target, strategy);
+
+  // ---------------------------------------------------------------------------
+  // Downloads
+  // ---------------------------------------------------------------------------
+
+  /// Makes sure the data for [source] → [target] is on the device
+  /// (`TranslationSession.prepareTranslation()`), and returns the pair's
+  /// status afterwards.
+  ///
+  /// - Already [LanguageStatus.installed]: returns immediately, no UI.
+  /// - [LanguageStatus.supported]: the system shows its download sheet over
+  ///   your app and the future completes when the user has answered. Returns
+  ///   [LanguageStatus.installed] when the download finished, or
+  ///   [LanguageStatus.supported] when the user declined (or the download is
+  ///   still running in the background).
+  /// - [LanguageStatus.unsupported]: throws [UnsupportedLanguageException].
+  ///
+  /// The sheet can only be presented while the app is in the foreground;
+  /// otherwise this throws [PresentationUnavailableException]. A dismissed
+  /// sheet may also surface as [TranslationCancelledException].
+  Future<LanguageStatus> prepare({
+    required String source,
+    required String target,
+    TranslationStrategy? strategy,
+  }) => _platform.prepare(source, target, strategy);
 }

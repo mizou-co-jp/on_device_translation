@@ -15,3 +15,15 @@ enum LanguageStatus {
   /// Whether the pair can be translated at all (installed or downloadable).
   bool get isSupported => this != unsupported;
 }
+
+/// Which translation model the system should prefer
+/// (`TranslationSession.Strategy`, iOS 26.4+).
+///
+/// On iOS 26.0–26.3 the value is ignored and the system default is used.
+enum TranslationStrategy {
+  /// Higher quality, slower; may use a larger model.
+  highFidelity,
+
+  /// Faster, lighter translations.
+  lowLatency,
+}

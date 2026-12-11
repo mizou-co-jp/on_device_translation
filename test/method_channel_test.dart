@@ -54,12 +54,16 @@ void main() {
 
       expect(await platform.supportedLanguages(), ['en-US', 'ja-JP']);
       expect(
-        await platform.languageStatus('en', 'ja'),
+        await platform.languageStatus('en', 'ja', null),
         LanguageStatus.supported,
       );
-      expect(calls.last.arguments, {'source': 'en', 'target': 'ja'});
+      expect(calls.last.arguments, {
+        'source': 'en',
+        'target': 'ja',
+        'strategy': null,
+      });
       expect(
-        await platform.languageStatusForText('Hello', 'ja'),
+        await platform.languageStatusForText('Hello', 'ja', null),
         LanguageStatus.installed,
       );
     });
@@ -72,8 +76,49 @@ void main() {
         ),
       );
       await expectLater(
-        platform.languageStatusForText('??', 'ja'),
+        platform.languageStatusForText('??', 'ja', null),
         throwsA(isA<LanguageDetectionFailedException>()),
+      );
+    });
+  });
+
+  group('downloads', () {
+    test(
+      'prepare passes the pair and strategy and decodes the status',
+      () async {
+        handle((call) async => 'installed');
+        expect(
+          await platform.prepare('en', 'ja', TranslationStrategy.lowLatency),
+          LanguageStatus.installed,
+        );
+        expect(calls.single.method, 'prepare');
+        expect(calls.single.arguments, {
+          'source': 'en',
+          'target': 'ja',
+          'strategy': 'lowLatency',
+        });
+      },
+    );
+
+    test('unsupported pairs become UnsupportedLanguageException', () async {
+      handle(
+        (call) async => throw PlatformException(
+          code: 'unsupportedLanguage',
+          message: 'no',
+          details: {'reason': 'pairing', 'source': 'en', 'target': 'xx'},
+        ),
+      );
+      await expectLater(
+        platform.prepare('en', 'xx', null),
+        throwsA(
+          isA<UnsupportedLanguageException>()
+              .having(
+                (e) => e.reason,
+                'reason',
+                UnsupportedLanguageReason.pairing,
+              )
+              .having((e) => e.target, 'target', 'xx'),
+        ),
       );
     });
   });

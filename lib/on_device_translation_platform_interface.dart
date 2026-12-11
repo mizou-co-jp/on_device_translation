@@ -36,12 +36,25 @@ abstract class OnDeviceTranslationPlatform extends PlatformInterface {
   );
 
   /// See `OnDeviceTranslation.languageStatus`.
-  Future<LanguageStatus> languageStatus(String source, String target) =>
-      throw UnimplementedError('languageStatus() has not been implemented.');
+  Future<LanguageStatus> languageStatus(
+    String source,
+    String target,
+    TranslationStrategy? strategy,
+  ) => throw UnimplementedError('languageStatus() has not been implemented.');
 
   /// See `OnDeviceTranslation.languageStatusForText`.
-  Future<LanguageStatus> languageStatusForText(String text, String target) =>
-      throw UnimplementedError(
-        'languageStatusForText() has not been implemented.',
-      );
+  Future<LanguageStatus> languageStatusForText(
+    String text,
+    String target,
+    TranslationStrategy? strategy,
+  ) => throw UnimplementedError(
+    'languageStatusForText() has not been implemented.',
+  );
+
+  /// See `OnDeviceTranslation.prepare`.
+  Future<LanguageStatus> prepare(
+    String source,
+    String target,
+    TranslationStrategy? strategy,
+  ) => throw UnimplementedError('prepare() has not been implemented.');
 }

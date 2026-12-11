@@ -41,6 +41,9 @@ class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
     }
   }
 
+  static LanguageStatus _status(String name) =>
+      LanguageStatus.values.byName(name);
+
   /// Runs [method] with a fresh id and turns the events tagged with that id
   /// into a stream. [cancelMethod] is sent when the listener cancels early.
   // ignore: unused_element
@@ -110,22 +113,41 @@ class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
   );
 
   @override
-  Future<LanguageStatus> languageStatus(String source, String target) async =>
-      LanguageStatus.values.byName(
-        await _invoke<String>('languageStatus', {
-          'source': source,
-          'target': target,
-        }),
-      );
+  Future<LanguageStatus> languageStatus(
+    String source,
+    String target,
+    TranslationStrategy? strategy,
+  ) async => _status(
+    await _invoke<String>('languageStatus', {
+      'source': source,
+      'target': target,
+      'strategy': strategy?.name,
+    }),
+  );
 
   @override
   Future<LanguageStatus> languageStatusForText(
     String text,
     String target,
-  ) async => LanguageStatus.values.byName(
+    TranslationStrategy? strategy,
+  ) async => _status(
     await _invoke<String>('languageStatusForText', {
       'text': text,
       'target': target,
+      'strategy': strategy?.name,
+    }),
+  );
+
+  @override
+  Future<LanguageStatus> prepare(
+    String source,
+    String target,
+    TranslationStrategy? strategy,
+  ) async => _status(
+    await _invoke<String>('prepare', {
+      'source': source,
+      'target': target,
+      'strategy': strategy?.name,
     }),
   );
 }

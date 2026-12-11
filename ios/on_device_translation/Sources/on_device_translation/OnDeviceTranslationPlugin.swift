@@ -46,12 +46,19 @@ public class OnDeviceTranslationPlugin: NSObject, FlutterPlugin, FlutterStreamHa
       return await Availability.supportedLanguages()
     case "languageStatus":
       return await Availability.status(
-        source: try args.string("source"), target: try args.string("target")
+        source: try args.string("source"), target: try args.string("target"),
+        strategy: args.optionalString("strategy")
       ).dartName
     case "languageStatusForText":
       return try await Availability.status(
-        forText: try args.string("text"), target: try args.string("target")
+        forText: try args.string("text"), target: try args.string("target"),
+        strategy: args.optionalString("strategy")
       ).dartName
+    // Downloads
+    case "prepare":
+      return try await Downloads.prepare(
+        source: try args.string("source"), target: try args.string("target"),
+        strategy: args.optionalString("strategy"))
     default:
       return nil
     }

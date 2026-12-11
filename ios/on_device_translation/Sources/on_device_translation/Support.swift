@@ -115,3 +115,28 @@ extension Locale.Language {
   /// BCP-47 form for Dart, e.g. `en-US`, `zh-Hans-CN`, `ja`.
   var bcp47: String { Locale(languageComponents: .init(language: self)).identifier(.bcp47) }
 }
+
+@available(iOS 26.4, *)
+extension TranslationSession.Strategy {
+  /// `highFidelity` / `lowLatency` from Dart; `nil` keeps the system default.
+  init?(dartName: String?) {
+    switch dartName {
+    case "highFidelity": self = .highFidelity
+    case "lowLatency": self = .lowLatency
+    default: return nil
+    }
+  }
+}
+
+/// A `.translationTask` configuration honouring the preferred strategy on
+/// iOS 26.4+ (ignored on earlier versions).
+func makeConfiguration(source: String?, target: String?, strategy: String?)
+  -> TranslationSession.Configuration
+{
+  let s = source.map(Locale.Language.init(identifier:))
+  let t = target.map(Locale.Language.init(identifier:))
+  if #available(iOS 26.4, *), let strategy = TranslationSession.Strategy(dartName: strategy) {
+    return .init(source: s, target: t, preferredStrategy: strategy)
+  }
+  return .init(source: s, target: t)
+}
