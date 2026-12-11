@@ -137,8 +137,10 @@ class OnDeviceTranslation {
   /// the order of [requests]. Each result carries its request's
   /// [TranslationRequest.id].
   ///
-  /// All texts must be in the same language; when [source] is `null` it is
-  /// identified from all texts together. Other parameters behave as in
+  /// All texts must be in the same language. When [source] is `null`, each
+  /// text is identified on its own; if they turn out to be in two or more
+  /// languages this throws [LanguageDetectionFailedException] (translate each
+  /// language separately, or pass [source]). Other parameters behave as in
   /// [translate].
   Future<List<TranslationResult>> translateBatch(
     List<TranslationRequest> requests, {
@@ -159,6 +161,7 @@ class OnDeviceTranslation {
   /// Like [translateBatch], but delivers each result as soon as it is ready
   /// (`TranslationSession.translate(batch:)`). Results may arrive in any
   /// order; match them with [TranslationResult.id].
+  /// A [source] left `null` is resolved as in [translateBatch].
   ///
   /// Cancelling the subscription cancels the remaining translations.
   Stream<TranslationResult> translateStream(

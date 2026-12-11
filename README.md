@@ -52,6 +52,7 @@ print(result.targetText);
 await translator.translate('Bonjour', target: 'en');
 
 // Translate many texts; results come back in request order with your ids.
+// All texts must share one language (a mixed batch without `source` throws).
 final results = await translator.translateBatch([
   const TranslationRequest('Hello', id: 'greeting'),
   const TranslationRequest('Goodbye', id: 'farewell'),
@@ -108,7 +109,7 @@ Every error is a subclass of the sealed `TranslationException`:
 | `UnsupportedPlatformException` | Not running on iOS. |
 | `UnsupportedLanguageException` | The source, target or pair is not supported (`reason`). |
 | `LanguageNotInstalledException` | The pair is supported but not downloaded and `downloadIfNeeded` is false. |
-| `LanguageDetectionFailedException` | `source` was omitted and the language could not be identified. |
+| `LanguageDetectionFailedException` | `source` was omitted and the language could not be identified, or the texts of a batch/stream are in more than one language. |
 | `NothingToTranslateException` | The text is empty. |
 | `TranslationCancelledException` | The request was cancelled (stream cancelled, sheet dismissed). |
 | `PresentationUnavailableException` | The download sheet could not be shown (no foreground window). |

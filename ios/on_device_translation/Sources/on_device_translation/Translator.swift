@@ -114,9 +114,29 @@ enum Translator {
       TranslationSession.Request(sourceText: try $0.string("text"), clientIdentifier: try $0.string("id"))
     }
     let target = try args.string("target")
-    let source = try resolveSource(
-      args.optionalString("source"), text: requests.map(\.sourceText).joined(separator: "\n"))
+    let source = try resolveBatchSource(args.optionalString("source"), texts: requests.map(\.sourceText))
     return (requests, source, target)
+  }
+
+  /// `source` when given. Otherwise every text is identified on its own: one
+  /// language → that language; two or more → `unableToIdentifyLanguage`
+  /// (a session translates from a single language, so the minority texts
+  /// would be mistranslated); none → the dominant language of all texts.
+  static func resolveBatchSource(_ source: String?, texts: [String]) throws -> String {
+    if let source, !source.isEmpty { return source }
+    var languages: [String] = []
+    for text in texts {
+      if let language = Detection.dominantLanguage(text), !languages.contains(language) {
+        languages.append(language)
+      }
+    }
+    if languages.count > 1 {
+      throw PluginError.unableToIdentifyLanguage(
+        "The texts are in more than one language (\(languages.joined(separator: ", "))). "
+          + "Pass a source language, or translate each language separately.")
+    }
+    if let only = languages.first { return only }
+    return try resolveSource(nil, text: texts.joined(separator: "\n"))
   }
 }
 
