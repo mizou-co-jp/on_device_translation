@@ -1,15 +1,139 @@
 # on_device_translation
 
-A new Flutter plugin project.
+On-device translation and language identification for Flutter, using Apple's
+[Translation](https://developer.apple.com/documentation/translation)
+framework and `NLLanguageRecognizer` on **iOS 26+**.
 
-## Getting Started
+- Language support: supported languages, and whether a pair is
+  `installed`, `supported` (downloadable) or `unsupported`
+- Language data downloads, with the system download sheet
+- Single, batch and streamed translation
+- Language identification with confidence scores
+- Typed exceptions
 
-This project is a starting point for a Flutter
-[plug-in package](https://flutter.dev/to/develop-plugins),
-a specialized package that includes platform-specific implementation code for
-Android and/or iOS.
+Text never leaves the device. No API keys, no network calls by the plugin
+(the system downloads language data once, with the user's consent).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Platform support
 
+| Platform | Support |
+| --- | --- |
+| iOS 26.0+ | Yes |
+| iOS 26.4+ | Yes, plus `TranslationStrategy` (`highFidelity` / `lowLatency`) |
+| Android, macOS, web, Windows, Linux | No — every call throws `UnsupportedPlatformException`. Check `OnDeviceTranslation.isSupportedPlatform`. |
+
+Set the minimum iOS version of your app to 26.0
+(`ios/Podfile`: `platform :ios, '26.0'`, and `IPHONEOS_DEPLOYMENT_TARGET` in
+Xcode). Both Swift Package Manager and CocoaPods are supported.
+
+No `Info.plist` keys or permissions are needed.
+
+## Usage
+
+```dart
+import 'package:on_device_translation/on_device_translation.dart';
+
+const translator = OnDeviceTranslation();
+
+// Is the pair ready?
+final status = await translator.languageStatus(source: 'en', target: 'ja');
+// LanguageStatus.installed / supported / unsupported
+
+// Download it (shows the system sheet when needed).
+if (status == LanguageStatus.supported) {
+  await translator.prepare(source: 'en', target: 'ja');
+}
+
+// Translate one text.
+final result = await translator.translate('Good morning.', source: 'en', target: 'ja');
+print(result.targetText);
+
+// Leave `source` out to identify it automatically.
+await translator.translate('Bonjour', target: 'en');
+
+// Translate many texts; results come back in request order with your ids.
+final results = await translator.translateBatch([
+  const TranslationRequest('Hello', id: 'greeting'),
+  const TranslationRequest('Goodbye', id: 'farewell'),
+], source: 'en', target: 'de');
+
+// Or receive each result as soon as it is ready (any order).
+translator
+    .translateStream(requests, source: 'en', target: 'de')
+    .listen((r) => print('${r.id}: ${r.targetText}'));
+
+// Identify the language.
+final d = await translator.detectLanguage('こんにちは', maxCandidates: 3);
+print(d.language);             // ja
+print(d.candidates.first.confidence);
+```
+
+Languages are BCP-47 identifiers as returned by `supportedLanguages()`
+(`en`, `ja`, `zh-Hans`, `pt-BR`, …).
+
+## How downloads work
+
+Apple only lets a `TranslationSession` created by SwiftUI's
+`.translationTask` modifier show the language download sheet; a session made
+with `TranslationSession(installedSource:target:)` (no UI) can only use
+languages that are already installed. The plugin uses both:
+
+| Pair status | `downloadIfNeeded: false` (default) | `downloadIfNeeded: true` / `prepare()` |
+| --- | --- | --- |
+| `installed` | Translates with a UI-less session. | Same — no UI is shown. |
+| `supported` | Throws `LanguageNotInstalledException`. | Shows the system download sheet, then translates. |
+| `unsupported` | Throws `UnsupportedLanguageException`. | Same. |
+
+For the sheet, the plugin briefly adds an invisible 1×1 pt, non-interactive
+`UIHostingController` as a child of your app's top-most view controller,
+runs the work inside its `.translationTask`, and removes it when done. You
+don't need any SwiftUI code. Notes:
+
+- The app must be in the foreground with a visible window, otherwise
+  `PresentationUnavailableException` is thrown.
+- `prepare()` returns `installed` when the download finished, or `supported`
+  when the user declined (or the download continues in the background).
+- If the user dismisses the sheet, the call may throw
+  `TranslationCancelledException` or `LanguageNotInstalledException`.
+- Users can also manage languages in Settings › Apps › Translate.
+
+## Errors
+
+Every error is a subclass of the sealed `TranslationException`:
+
+| Exception | When |
+| --- | --- |
+| `UnsupportedPlatformException` | Not running on iOS. |
+| `UnsupportedLanguageException` | The source, target or pair is not supported (`reason`). |
+| `LanguageNotInstalledException` | The pair is supported but not downloaded and `downloadIfNeeded` is false. |
+| `LanguageDetectionFailedException` | `source` was omitted and the language could not be identified. |
+| `NothingToTranslateException` | The text is empty. |
+| `TranslationCancelledException` | The request was cancelled (stream cancelled, sheet dismissed). |
+| `PresentationUnavailableException` | The download sheet could not be shown (no foreground window). |
+| `TranslationFailedException` | Any other system error (`nativeDomain`, `nativeCode`). |
+
+```dart
+try {
+  await translator.translate(text, target: 'ja');
+} on LanguageNotInstalledException {
+  // offer a download
+} on TranslationException catch (e) {
+  print(e.code);
+}
+```
+
+## Translation strategy (iOS 26.4+)
+
+`languageStatus`, `prepare` and the translate calls accept
+`strategy: TranslationStrategy.highFidelity` or `.lowLatency`. On iOS 26.0–26.3
+the value is ignored.
+
+## Example
+
+`example/` lets you pick languages, check and download the pair, translate
+(single, per line in a batch, or streamed) and see language identification
+candidates.
+
+## License
+
+MIT

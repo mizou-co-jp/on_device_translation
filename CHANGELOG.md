@@ -1,5 +1,11 @@
-# Changelog
-
 ## 0.1.0
 
-First release.
+First release (iOS 26+).
+
+- `supportedLanguages`, `languageStatus`, `languageStatusForText`
+- `prepare` for language data downloads with the system sheet
+- `translate`, `translateBatch`, `translateStream`, with automatic source
+  identification and `downloadIfNeeded`
+- `detectLanguage` with candidates, hints and constraints
+- `TranslationStrategy` (iOS 26.4+)
+- Typed exceptions
