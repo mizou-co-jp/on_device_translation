@@ -1,0 +1,106 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import 'on_device_translation_platform_interface.dart';
+import 'src/exceptions.dart';
+import 'src/models.dart';
+
+/// An implementation of [OnDeviceTranslationPlatform] that uses a method
+/// channel for calls and a single event channel for streams.
+///
+/// Every stream gets an integer id. Native events carry that id, so several
+/// streams can run at the same time over one event channel.
+class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
+  /// The method channel used to interact with the native platform.
+  @visibleForTesting
+  final methodChannel = const MethodChannel(
+    'jp.co.mizou/on_device_translation',
+  );
+
+  /// The event channel that carries streamed translation results.
+  @visibleForTesting
+  final eventChannel = const EventChannel(
+    'jp.co.mizou/on_device_translation/events',
+  );
+
+  Stream<Map<Object?, Object?>>? _events;
+  int _nextId = 0;
+
+  Stream<Map<Object?, Object?>> get _allEvents => _events ??= eventChannel
+      .receiveBroadcastStream()
+      .map((e) => e as Map<Object?, Object?>)
+      .asBroadcastStream();
+
+  Future<T> _invoke<T>(String method, [Object? arguments]) async {
+    try {
+      return (await methodChannel.invokeMethod<T>(method, arguments)) as T;
+    } on PlatformException catch (e) {
+      throw TranslationException.fromPlatformException(e);
+    }
+  }
+
+  /// Runs [method] with a fresh id and turns the events tagged with that id
+  /// into a stream. [cancelMethod] is sent when the listener cancels early.
+  // ignore: unused_element
+  Stream<T> _idStream<T>({
+    required String method,
+    required Map<String, Object?> arguments,
+    required String cancelMethod,
+    required T Function(Map<Object?, Object?> event) decode,
+  }) {
+    late StreamController<T> controller;
+    StreamSubscription<Map<Object?, Object?>>? sub;
+    var finished = false;
+    final id = _nextId++;
+
+    void finish() {
+      if (finished) return;
+      finished = true;
+      sub?.cancel();
+      controller.close();
+    }
+
+    controller = StreamController<T>(
+      onListen: () {
+        sub = _allEvents.where((e) => e['id'] == id).listen((event) {
+          switch (event['event']) {
+            case 'data':
+              controller.add(decode(event['data'] as Map<Object?, Object?>));
+            case 'error':
+              controller.addError(
+                TranslationException.fromPlatformException(
+                  PlatformException(
+                    code: event['code'] as String,
+                    message: event['message'] as String?,
+                    details: event['details'],
+                  ),
+                ),
+              );
+              finish();
+            case 'done':
+              finish();
+          }
+        }, onError: controller.addError);
+        _invoke<void>(method, {...arguments, 'id': id}).catchError((Object e) {
+          if (!finished) {
+            controller.addError(e);
+            finish();
+          }
+        });
+      },
+      onCancel: () async {
+        if (finished) return;
+        finished = true;
+        await sub?.cancel();
+        try {
+          await _invoke<void>(cancelMethod, {'id': id});
+        } on TranslationException {
+          // Already finished on the native side.
+        }
+      },
+    );
+    return controller.stream;
+  }
+}
