@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:on_device_translation/on_device_translation.dart';
@@ -179,6 +181,46 @@ void main() {
       await done;
       expect(results.single.id, 'A');
       expect(calls.single.method, 'startStream');
+    });
+
+    test('cancelling after the first result sends cancelStream', () async {
+      handle((call) async => null);
+      final results = <TranslationResult>[];
+      late StreamSubscription<TranslationResult> sub;
+      sub = platform
+          .translateStream(const [
+            TranslationRequest('a'),
+            TranslationRequest('b'),
+          ], const TranslationOptions(target: 'ja'))
+          .listen((r) {
+            results.add(r);
+            sub.cancel();
+          });
+      await pumpEventQueue();
+      final id = (calls.single.arguments as Map)['id'];
+      emit({'id': id, 'event': 'data', 'data': response('0', 'a')});
+      emit({'id': id, 'event': 'data', 'data': response('1', 'b')});
+      await pumpEventQueue();
+      expect(results.map((r) => r.targetText), ['[a]']);
+      expect(calls.map((c) => c.method), ['startStream', 'cancelStream']);
+      expect(calls.last.arguments, {'id': id});
+    });
+
+    test('a malformed event fails and closes the stream', () async {
+      handle((call) async => null);
+      final errors = <Object>[];
+      final closed = Completer<void>();
+      platform
+          .translateStream(const [
+            TranslationRequest('a'),
+          ], const TranslationOptions(target: 'ja'))
+          .listen(null, onError: errors.add, onDone: closed.complete);
+      await pumpEventQueue();
+      final id = (calls.single.arguments as Map)['id'];
+      emit({'id': id, 'event': 'data', 'data': 'not a map'});
+      await closed.future;
+      expect(errors, hasLength(1));
+      expect(calls.last.method, 'cancelStream');
     });
   });
 
