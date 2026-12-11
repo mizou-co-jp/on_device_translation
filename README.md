@@ -93,8 +93,10 @@ don't need any SwiftUI code. Notes:
   `PresentationUnavailableException` is thrown.
 - `prepare()` returns `installed` when the download finished, or `supported`
   when the user declined (or the download continues in the background).
-- If the user dismisses the sheet, the call may throw
+- `prepare()` does not throw when the user dismisses the sheet; it returns
+  the pair's status. A translate call whose sheet is dismissed may throw
   `TranslationCancelledException` or `LanguageNotInstalledException`.
+- Calls that need the sheet run one at a time, in call order.
 - Users can also manage languages in Settings › Apps › Translate.
 
 ## Errors

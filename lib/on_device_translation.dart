@@ -92,8 +92,8 @@ class OnDeviceTranslation {
   /// - [LanguageStatus.unsupported]: throws [UnsupportedLanguageException].
   ///
   /// The sheet can only be presented while the app is in the foreground;
-  /// otherwise this throws [PresentationUnavailableException]. A dismissed
-  /// sheet may also surface as [TranslationCancelledException].
+  /// otherwise this throws [PresentationUnavailableException]. Dismissing
+  /// the sheet is treated as declining: no exception, the status is returned.
   Future<LanguageStatus> prepare({
     required String source,
     required String target,
