@@ -116,3 +116,49 @@ class TranslationOptions {
     'strategy': strategy?.name,
   };
 }
+
+/// One possible language of a text, with its probability.
+class LanguageCandidate {
+  /// Creates a candidate.
+  const LanguageCandidate(this.language, this.confidence);
+
+  /// BCP-47 identifier (`en`, `ja`, `zh-Hans`, …).
+  final String language;
+
+  /// Probability between 0 and 1.
+  final double confidence;
+
+  @override
+  String toString() =>
+      'LanguageCandidate($language, ${confidence.toStringAsFixed(3)})';
+}
+
+/// The result of `OnDeviceTranslation.detectLanguage`
+/// (`NLLanguageRecognizer`).
+class LanguageDetection {
+  /// Creates a result. Normally produced by the plugin.
+  const LanguageDetection({required this.language, required this.candidates});
+
+  /// The most likely language, or `null` when it could not be determined.
+  final String? language;
+
+  /// The most likely languages, highest confidence first.
+  final List<LanguageCandidate> candidates;
+
+  /// Decodes the native map.
+  factory LanguageDetection.fromMap(Map<Object?, Object?> map) =>
+      LanguageDetection(
+        language: map['dominantLanguage'] as String?,
+        candidates: List.unmodifiable([
+          for (final c
+              in (map['candidates'] as List).cast<Map<Object?, Object?>>())
+            LanguageCandidate(
+              c['language'] as String,
+              (c['confidence'] as num).toDouble(),
+            ),
+        ]),
+      );
+
+  @override
+  String toString() => 'LanguageDetection($language, $candidates)';
+}

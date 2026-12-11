@@ -176,4 +176,35 @@ class OnDeviceTranslation {
       strategy: strategy,
     ),
   );
+
+  // ---------------------------------------------------------------------------
+  // Language identification (NLLanguageRecognizer)
+  // ---------------------------------------------------------------------------
+
+  /// Identifies the language of [text] on the device.
+  ///
+  /// Returns the dominant language (`null` when undetermined) and up to
+  /// [maxCandidates] candidates with their probabilities, highest first.
+  ///
+  /// [hints] maps BCP-47 codes to prior weights (e.g. `{'ja': 0.8}`) and
+  /// [constraints] limits the result to the given languages. Empty or
+  /// whitespace-only text throws [NothingToTranslateException].
+  ///
+  /// Identified codes can be passed directly to [translate] as `source`,
+  /// but check them with [languageStatus] first: the recognizer knows more
+  /// languages than Translation supports.
+  Future<LanguageDetection> detectLanguage(
+    String text, {
+    int maxCandidates = 3,
+    Map<String, double>? hints,
+    List<String>? constraints,
+  }) {
+    RangeError.checkValueInInterval(maxCandidates, 1, 100, 'maxCandidates');
+    return _platform.detectLanguage(
+      text,
+      maxCandidates: maxCandidates,
+      hints: hints,
+      constraints: constraints,
+    );
+  }
 }

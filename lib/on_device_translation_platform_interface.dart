@@ -75,4 +75,12 @@ abstract class OnDeviceTranslationPlatform extends PlatformInterface {
     List<TranslationRequest> requests,
     TranslationOptions options,
   ) => throw UnimplementedError('translateStream() has not been implemented.');
+
+  /// See `OnDeviceTranslation.detectLanguage`.
+  Future<LanguageDetection> detectLanguage(
+    String text, {
+    required int maxCandidates,
+    Map<String, double>? hints,
+    List<String>? constraints,
+  }) => throw UnimplementedError('detectLanguage() has not been implemented.');
 }

@@ -182,6 +182,32 @@ void main() {
     });
   });
 
+  test('detectLanguage sends options and decodes candidates', () async {
+    handle(
+      (call) async => {
+        'dominantLanguage': 'ja',
+        'candidates': [
+          {'language': 'ja', 'confidence': 0.9},
+          {'language': 'zh-Hans', 'confidence': 0.1},
+        ],
+      },
+    );
+    final d = await platform.detectLanguage(
+      'こんにちは',
+      maxCandidates: 2,
+      hints: {'ja': 0.5},
+    );
+    expect(d.language, 'ja');
+    expect(d.candidates.map((c) => c.language), ['ja', 'zh-Hans']);
+    expect(d.candidates.first.confidence, 0.9);
+    expect(calls.single.arguments, {
+      'text': 'こんにちは',
+      'maxCandidates': 2,
+      'hints': {'ja': 0.5},
+      'constraints': null,
+    });
+  });
+
   test('throws UnsupportedPlatformException off iOS', () {
     // flutter_test reports Android as the default target platform.
     expect(

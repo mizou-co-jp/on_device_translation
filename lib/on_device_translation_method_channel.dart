@@ -212,4 +212,19 @@ class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
       decode: (m) => _result(m, requests),
     );
   }
+
+  @override
+  Future<LanguageDetection> detectLanguage(
+    String text, {
+    required int maxCandidates,
+    Map<String, double>? hints,
+    List<String>? constraints,
+  }) async => LanguageDetection.fromMap(
+    await _invoke<Map<Object?, Object?>>('detectLanguage', {
+      'text': text,
+      'maxCandidates': maxCandidates,
+      'hints': hints,
+      'constraints': constraints,
+    }),
+  );
 }

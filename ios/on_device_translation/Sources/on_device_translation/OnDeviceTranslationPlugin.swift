@@ -59,6 +59,9 @@ public class OnDeviceTranslationPlugin: NSObject, FlutterPlugin, FlutterStreamHa
       return try await Downloads.prepare(
         source: try args.string("source"), target: try args.string("target"),
         strategy: args.optionalString("strategy"))
+    // Language identification
+    case "detectLanguage":
+      return try Detection.detect(args)
     // Translation
     case "translate":
       return try await Translator.translate(args)
