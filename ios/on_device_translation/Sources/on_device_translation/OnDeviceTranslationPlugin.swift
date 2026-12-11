@@ -41,6 +41,17 @@ public class OnDeviceTranslationPlugin: NSObject, FlutterPlugin, FlutterStreamHa
   @MainActor
   private func route(_ method: String, _ args: [String: Any]) async throws -> Any? {
     switch method {
+    // Availability
+    case "supportedLanguages":
+      return await Availability.supportedLanguages()
+    case "languageStatus":
+      return await Availability.status(
+        source: try args.string("source"), target: try args.string("target")
+      ).dartName
+    case "languageStatusForText":
+      return try await Availability.status(
+        forText: try args.string("text"), target: try args.string("target")
+      ).dartName
     default:
       return nil
     }

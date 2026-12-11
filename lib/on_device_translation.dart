@@ -38,4 +38,35 @@ class OnDeviceTranslation {
     }
     return OnDeviceTranslationPlatform.instance;
   }
+
+  // ---------------------------------------------------------------------------
+  // Availability (LanguageAvailability)
+  // ---------------------------------------------------------------------------
+
+  /// BCP-47 identifiers of every language the Translation framework supports
+  /// (`LanguageAvailability.supportedLanguages`), e.g. `en-US`, `ja-JP`,
+  /// `zh-Hans-CN`. Whether a language is downloaded is a property of a pair;
+  /// use [languageStatus] for that.
+  Future<List<String>> supportedLanguages() => _platform.supportedLanguages();
+
+  /// Whether text in [source] can be translated into [target]
+  /// (`LanguageAvailability.status(from:to:)`).
+  ///
+  /// [LanguageStatus.installed] means the pair works offline now,
+  /// [LanguageStatus.supported] means its data must be downloaded first with
+  /// [prepare] (or `downloadIfNeeded: true`).
+  Future<LanguageStatus> languageStatus({
+    required String source,
+    required String target,
+  }) => _platform.languageStatus(source, target);
+
+  /// Like [languageStatus], but the source language is identified from
+  /// [text] (`LanguageAvailability.status(for:to:)`).
+  ///
+  /// Throws [LanguageDetectionFailedException] when the language of [text]
+  /// cannot be identified.
+  Future<LanguageStatus> languageStatusForText(
+    String text, {
+    required String target,
+  }) => _platform.languageStatusForText(text, target);
 }

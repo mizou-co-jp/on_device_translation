@@ -29,4 +29,19 @@ abstract class OnDeviceTranslationPlatform extends PlatformInterface {
     PlatformInterface.verifyToken(instance, _token);
     _instance = instance;
   }
+
+  /// See `OnDeviceTranslation.supportedLanguages`.
+  Future<List<String>> supportedLanguages() => throw UnimplementedError(
+    'supportedLanguages() has not been implemented.',
+  );
+
+  /// See `OnDeviceTranslation.languageStatus`.
+  Future<LanguageStatus> languageStatus(String source, String target) =>
+      throw UnimplementedError('languageStatus() has not been implemented.');
+
+  /// See `OnDeviceTranslation.languageStatusForText`.
+  Future<LanguageStatus> languageStatusForText(String text, String target) =>
+      throw UnimplementedError(
+        'languageStatusForText() has not been implemented.',
+      );
 }

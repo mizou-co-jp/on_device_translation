@@ -103,4 +103,29 @@ class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
     );
     return controller.stream;
   }
+
+  @override
+  Future<List<String>> supportedLanguages() async => List.unmodifiable(
+    (await _invoke<List<Object?>>('supportedLanguages')).cast<String>(),
+  );
+
+  @override
+  Future<LanguageStatus> languageStatus(String source, String target) async =>
+      LanguageStatus.values.byName(
+        await _invoke<String>('languageStatus', {
+          'source': source,
+          'target': target,
+        }),
+      );
+
+  @override
+  Future<LanguageStatus> languageStatusForText(
+    String text,
+    String target,
+  ) async => LanguageStatus.values.byName(
+    await _invoke<String>('languageStatusForText', {
+      'text': text,
+      'target': target,
+    }),
+  );
 }
