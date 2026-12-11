@@ -67,22 +67,31 @@ class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
     controller = StreamController<T>(
       onListen: () {
         sub = _allEvents.where((e) => e['id'] == id).listen((event) {
-          switch (event['event']) {
-            case 'data':
-              controller.add(decode(event['data'] as Map<Object?, Object?>));
-            case 'error':
-              controller.addError(
-                TranslationException.fromPlatformException(
-                  PlatformException(
-                    code: event['code'] as String,
-                    message: event['message'] as String?,
-                    details: event['details'],
+          if (finished) return;
+          try {
+            switch (event['event']) {
+              case 'data':
+                controller.add(decode(event['data'] as Map<Object?, Object?>));
+              case 'error':
+                controller.addError(
+                  TranslationException.fromPlatformException(
+                    PlatformException(
+                      code: event['code'] as String,
+                      message: event['message'] as String?,
+                      details: event['details'],
+                    ),
                   ),
-                ),
-              );
-              finish();
-            case 'done':
-              finish();
+                );
+                finish();
+              case 'done':
+                finish();
+            }
+          } catch (e, st) {
+            // A malformed event: fail and close the stream instead of leaving
+            // an unhandled error in the zone and the stream open.
+            controller.addError(e, st);
+            finish();
+            _invoke<void>(cancelMethod, {'id': id}).catchError((Object _) {});
           }
         }, onError: controller.addError);
         _invoke<void>(method, {...arguments, 'id': id}).catchError((Object e) {
