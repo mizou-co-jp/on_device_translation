@@ -11,6 +11,9 @@ public class OnDeviceTranslationPlugin: NSObject, FlutterPlugin, FlutterStreamHa
   var maxStartedStreamId = -1
   /// `cancelStream` ids that arrived before their stream was registered.
   var cancelledStreamIds: Set<Int> = []
+  /// Bumped when the Dart side (re)starts listening, e.g. after a hot
+  /// restart; tasks of an older generation must not touch the new state.
+  var streamGeneration = 0
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = OnDeviceTranslationPlugin()
@@ -86,16 +89,17 @@ public class OnDeviceTranslationPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     maxStartedStreamId = max(maxStartedStreamId, id)
     // `cancelStream` overtook this call: finish silently.
     if cancelledStreamIds.remove(id) != nil { return }
+    let generation = streamGeneration
     let task = Task { @MainActor in
       do {
         try await Translator.translateStream(args) { response in
-          self.emitData(id, response)
+          if self.streamGeneration == generation { self.emitData(id, response) }
         }
-        if !Task.isCancelled { self.emitDone(id) }
+        if !Task.isCancelled, self.streamGeneration == generation { self.emitDone(id) }
       } catch {
-        if !Task.isCancelled { self.emitError(id, error) }
+        if !Task.isCancelled, self.streamGeneration == generation { self.emitError(id, error) }
       }
-      self.streams[id] = nil
+      if self.streamGeneration == generation { self.streams[id] = nil }
     }
     streams[id] = { task.cancel() }
   }
@@ -116,7 +120,20 @@ public class OnDeviceTranslationPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     -> FlutterError?
   {
     eventSink = events
+    resetStreams()
     return nil
+  }
+
+  /// A new Dart listener (first listen, or after a hot restart whose `_nextId`
+  /// starts again from 0): stop everything the old one started and forget
+  /// its ids so they cannot collide with the new ones.
+  func resetStreams() {
+    let stops = Array(streams.values)
+    streams = [:]
+    maxStartedStreamId = -1
+    cancelledStreamIds = []
+    streamGeneration += 1
+    stops.forEach { $0() }
   }
 
   public func onCancel(withArguments arguments: Any?) -> FlutterError? {
