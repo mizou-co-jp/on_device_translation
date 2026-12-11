@@ -22,11 +22,24 @@ issue: mizou-co-jp/tasks#443。リポジトリ mizou-co-jp/on_device_translation
 - まとめて翻訳は依頼の添字を clientIdentifier にして送り、Dart 側で依頼順に並べ直して利用者の id を付け直す
   （利用者の id が重複・null でも対応が崩れない）。
 - 通信は MethodChannel `jp.co.mizou/on_device_translation` と EventChannel `.../events`（id 付き。見本の speech_analyzer と同じ作り）。
+- HostedSession は MainActor 上の待ち行列（`SerialGate`）で 1 本ずつ実行する（シートは同時に 1 枚しか出せないため）。
+  `.translationTask` のアクションが 10 秒（`HostedSession.startTimeout`）以内に始まらない、または始まる前に
+  ホストが消えたら `presentationUnavailable`。アクション開始後（シート表示中）は時間で切らない。
+- `prepare` は利用者がシートを断った・閉じた（CancellationError / alreadyCancelled）とき例外にせず状態を返す。
+- 一括・逐次翻訳で source を省くと文ごとに判定し、2 言語以上なら `unableToIdentifyLanguage`（混在の旨のメッセージ）。
+- EventChannel の onListen（初回・ホットリスタート後）で走っているストリームを全部止め、id の状態を初期化する。
+  古い世代のタスクは `streamGeneration` で新しい状態に触れない。
+- Dart のストリームはイベントの decode が例外を投げたら addError → 閉じる → cancelStream を送る。
+
+## コードレビュー指摘 7 件の対応（2026-12-12）
+
+`5197d33`（見張り＋待ち行列）/ `360c0b5`（prepare の辞退）/ `863442a`（decode 例外）/ `5f76da5`（onListen で初期化）/
+`b072c57`（混在言語）/ `fbedcca`（試験 2 本追加）。
 
 ## 確認済み（2026-12-12）
 
-- `fvm flutter analyze` 0 件、`fvm flutter test` 9 本通過、`fvm flutter pub publish --dry-run` 警告 0
-- example の `flutter build ios --simulator --no-codesign` が SPM で成功
+- `fvm flutter analyze` 0 件、`fvm flutter test` 11 本通過（指摘対応後）、`fvm flutter pub publish --dry-run` 警告 0（指摘対応前に確認）
+- example の `flutter build ios --simulator --no-codesign` が SPM で成功（指摘対応後にも再確認）
 - CocoaPods でも成功（作業用の複製で SPM を切り、example の pbxproj から SPM とプラグインフォルダの参照を外してビルド。
   Podfile.lock に on_device_translation 0.1.0、framework に OnDeviceTranslation の記号 56 個）
 
@@ -34,8 +47,12 @@ issue: mizou-co-jp/tasks#443。リポジトリ mizou-co-jp/on_device_translation
 
 - **実際の翻訳・ダウンロードの動作は一度も動かしていない**（シミュレータを起動しない指示のため）。型検査とビルドのみ。
 - 裏の UIHostingController からシステムのダウンロードシートが本当に出るか、断ったときの戻り値・例外が README の記述どおりか。
-- シートを閉じたときに `.translationTask` の処理が終わらず future が返らない可能性（外す処理は処理の終了時と取り消し時だけ）。
-- `translateStream` の取り消しで翻訳が止まるか。
+- シートを断った・閉じたときに prepareTranslation() が実際に何を投げるか（CancellationError / alreadyCancelled 以外なら、
+  prepare が例外を返してしまう）。断っても例外を投げずに戻るなら問題なし。
+- 見張りの 10 秒が実機で足りるか（`.translationTask` のアクションが始まるまでの時間）。
+- 2 本同時に呼んだとき、2 本目が 1 本目のシートの後に正しく出るか。
+- `translateStream` の取り消しで翻訳が止まるか。ホットリスタートで古いストリームが止まるか。
+- 文ごとの言語判定で、短い文（"OK" など）が別言語と判定されて混在扱いになる誤判定がどれくらい出るか。
 - iOS 26.4 以上での strategy の効き目。
 
 ## 次にやること
