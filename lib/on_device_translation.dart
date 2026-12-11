@@ -99,4 +99,81 @@ class OnDeviceTranslation {
     required String target,
     TranslationStrategy? strategy,
   }) => _platform.prepare(source, target, strategy);
+
+  // ---------------------------------------------------------------------------
+  // Translation (TranslationSession)
+  // ---------------------------------------------------------------------------
+
+  /// Translates [text] into [target].
+  ///
+  /// [source] is the language of [text]; leave it `null` to identify it with
+  /// `NLLanguageRecognizer` (throws [LanguageDetectionFailedException] when
+  /// that fails).
+  ///
+  /// When the pair is installed, the translation runs without any UI
+  /// (`TranslationSession(installedSource:target:)`). When it is supported
+  /// but not downloaded, this throws [LanguageNotInstalledException] unless
+  /// [downloadIfNeeded] is `true`, in which case the system download sheet is
+  /// shown first (see [prepare]). Unsupported pairs throw
+  /// [UnsupportedLanguageException].
+  Future<TranslationResult> translate(
+    String text, {
+    String? source,
+    required String target,
+    bool downloadIfNeeded = false,
+    TranslationStrategy? strategy,
+  }) => _platform.translate(
+    text,
+    TranslationOptions(
+      source: source,
+      target: target,
+      downloadIfNeeded: downloadIfNeeded,
+      strategy: strategy,
+    ),
+  );
+
+  /// Translates several texts in one session
+  /// (`TranslationSession.translations(from:)`) and returns the results in
+  /// the order of [requests]. Each result carries its request's
+  /// [TranslationRequest.id].
+  ///
+  /// All texts must be in the same language; when [source] is `null` it is
+  /// identified from all texts together. Other parameters behave as in
+  /// [translate].
+  Future<List<TranslationResult>> translateBatch(
+    List<TranslationRequest> requests, {
+    String? source,
+    required String target,
+    bool downloadIfNeeded = false,
+    TranslationStrategy? strategy,
+  }) => _platform.translateBatch(
+    requests,
+    TranslationOptions(
+      source: source,
+      target: target,
+      downloadIfNeeded: downloadIfNeeded,
+      strategy: strategy,
+    ),
+  );
+
+  /// Like [translateBatch], but delivers each result as soon as it is ready
+  /// (`TranslationSession.translate(batch:)`). Results may arrive in any
+  /// order; match them with [TranslationResult.id].
+  ///
+  /// Cancelling the subscription cancels the remaining translations.
+  Stream<TranslationResult> translateStream(
+    List<TranslationRequest> requests, {
+    String? source,
+    required String target,
+    bool downloadIfNeeded = false,
+    TranslationStrategy? strategy,
+  }) => _platform.translateStream(
+    requests,
+    TranslationOptions(
+      source: source,
+      target: target,
+      downloadIfNeeded: downloadIfNeeded,
+      strategy: strategy,
+    ),
+  );
 }

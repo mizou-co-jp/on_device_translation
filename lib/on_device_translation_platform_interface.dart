@@ -57,4 +57,22 @@ abstract class OnDeviceTranslationPlatform extends PlatformInterface {
     String target,
     TranslationStrategy? strategy,
   ) => throw UnimplementedError('prepare() has not been implemented.');
+
+  /// See `OnDeviceTranslation.translate`.
+  Future<TranslationResult> translate(
+    String text,
+    TranslationOptions options,
+  ) => throw UnimplementedError('translate() has not been implemented.');
+
+  /// See `OnDeviceTranslation.translateBatch`.
+  Future<List<TranslationResult>> translateBatch(
+    List<TranslationRequest> requests,
+    TranslationOptions options,
+  ) => throw UnimplementedError('translateBatch() has not been implemented.');
+
+  /// See `OnDeviceTranslation.translateStream`.
+  Stream<TranslationResult> translateStream(
+    List<TranslationRequest> requests,
+    TranslationOptions options,
+  ) => throw UnimplementedError('translateStream() has not been implemented.');
 }

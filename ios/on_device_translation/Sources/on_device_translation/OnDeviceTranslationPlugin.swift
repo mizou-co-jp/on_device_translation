@@ -59,8 +59,51 @@ public class OnDeviceTranslationPlugin: NSObject, FlutterPlugin, FlutterStreamHa
       return try await Downloads.prepare(
         source: try args.string("source"), target: try args.string("target"),
         strategy: args.optionalString("strategy"))
+    // Translation
+    case "translate":
+      return try await Translator.translate(args)
+    case "translateBatch":
+      return try await Translator.translateBatch(args)
+    case "startStream":
+      startStream(try args.int("id"), args)
+      return NSNull()
+    case "cancelStream":
+      cancelStream(try args.int("id"))
+      return NSNull()
     default:
       return nil
+    }
+  }
+
+  // MARK: - Streams
+
+  /// Starts a streamed batch translation; results arrive as `data` events.
+  @MainActor
+  private func startStream(_ id: Int, _ args: [String: Any]) {
+    maxStartedStreamId = max(maxStartedStreamId, id)
+    // `cancelStream` overtook this call: finish silently.
+    if cancelledStreamIds.remove(id) != nil { return }
+    let task = Task { @MainActor in
+      do {
+        try await Translator.translateStream(args) { response in
+          self.emitData(id, response)
+        }
+        if !Task.isCancelled { self.emitDone(id) }
+      } catch {
+        if !Task.isCancelled { self.emitError(id, error) }
+      }
+      self.streams[id] = nil
+    }
+    streams[id] = { task.cancel() }
+  }
+
+  /// Stops a stream. The Dart side has already closed it, so nothing is sent.
+  @MainActor
+  private func cancelStream(_ id: Int) {
+    if let stop = streams.removeValue(forKey: id) {
+      stop()
+    } else if id > maxStartedStreamId {
+      cancelledStreamIds.insert(id)
     }
   }
 

@@ -21,7 +21,6 @@ void main() {
   // Native events are delivered straight to the channel: the plugin keeps a
   // single subscription for its lifetime, so a per-test mock stream handler
   // would only ever see the first `listen`.
-  // ignore: unused_element
   void emit(Map<String, Object?> event) {
     messenger.handlePlatformMessage(
       platform.eventChannel.name,
@@ -120,6 +119,66 @@ void main() {
               .having((e) => e.target, 'target', 'xx'),
         ),
       );
+    });
+  });
+
+  group('translation', () {
+    Map<String, Object?> response(String id, String text) => {
+      'sourceText': text,
+      'targetText': '[$text]',
+      'sourceLanguage': 'en',
+      'targetLanguage': 'ja',
+      'clientIdentifier': id,
+    };
+
+    test('translate sends the options and decodes the result', () async {
+      handle(
+        (call) async => response('x', 'Hello')..remove('clientIdentifier'),
+      );
+      final r = await platform.translate(
+        'Hello',
+        const TranslationOptions(target: 'ja', downloadIfNeeded: true),
+      );
+      expect(r.targetText, '[Hello]');
+      expect(r.sourceLanguage, 'en');
+      expect(calls.single.arguments, {
+        'source': null,
+        'target': 'ja',
+        'downloadIfNeeded': true,
+        'strategy': null,
+        'text': 'Hello',
+      });
+    });
+
+    test('batch results follow request order and keep user ids', () async {
+      // Native answers out of order.
+      handle((call) async => [response('1', 'b'), response('0', 'a')]);
+      final results = await platform.translateBatch(const [
+        TranslationRequest('a', id: 'first'),
+        TranslationRequest('b'),
+      ], const TranslationOptions(target: 'ja'));
+      expect(results.map((r) => r.targetText), ['[a]', '[b]']);
+      expect(results.map((r) => r.id), ['first', null]);
+      expect((calls.single.arguments as Map)['requests'], [
+        {'text': 'a', 'id': '0'},
+        {'text': 'b', 'id': '1'},
+      ]);
+    });
+
+    test('stream delivers data events and closes on done', () async {
+      handle((call) async => null);
+      final stream = platform.translateStream(const [
+        TranslationRequest('a', id: 'A'),
+      ], const TranslationOptions(target: 'ja'));
+      final results = <TranslationResult>[];
+      final done = stream.listen(results.add).asFuture<void>();
+      await pumpEventQueue();
+      final id = (calls.single.arguments as Map)['id'];
+      emit({'id': id, 'event': 'data', 'data': response('0', 'a')});
+      emit({'id': id, 'event': 'done'});
+      await done;
+      expect(results.single.id, 'A');
+      expect(calls.single.method, 'startStream');
     });
   });
 

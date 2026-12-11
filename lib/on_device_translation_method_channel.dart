@@ -46,7 +46,6 @@ class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
 
   /// Runs [method] with a fresh id and turns the events tagged with that id
   /// into a stream. [cancelMethod] is sent when the listener cancels early.
-  // ignore: unused_element
   Stream<T> _idStream<T>({
     required String method,
     required Map<String, Object?> arguments,
@@ -150,4 +149,67 @@ class MethodChannelOnDeviceTranslation extends OnDeviceTranslationPlatform {
       'strategy': strategy?.name,
     }),
   );
+
+  @override
+  Future<TranslationResult> translate(
+    String text,
+    TranslationOptions options,
+  ) async => TranslationResult.fromMap(
+    await _invoke<Map<Object?, Object?>>('translate', {
+      ...options.toMap(),
+      'text': text,
+    }),
+  );
+
+  /// Requests are sent with their index as the client identifier, so user
+  /// ids may repeat or be `null` and results still map back to requests.
+  static List<Map<String, String>> _batch(List<TranslationRequest> requests) =>
+      [
+        for (final (i, r) in requests.indexed) {'text': r.text, 'id': '$i'},
+      ];
+
+  static TranslationResult _result(
+    Map<Object?, Object?> map,
+    List<TranslationRequest> requests,
+  ) {
+    final index = int.parse(map['clientIdentifier'] as String);
+    return TranslationResult.fromMap(map, id: requests[index].id);
+  }
+
+  @override
+  Future<List<TranslationResult>> translateBatch(
+    List<TranslationRequest> requests,
+    TranslationOptions options,
+  ) async {
+    if (requests.isEmpty) return const [];
+    final list = await _invoke<List<Object?>>('translateBatch', {
+      ...options.toMap(),
+      'requests': _batch(requests),
+    });
+    final byIndex = <int, TranslationResult>{
+      for (final m in list.cast<Map<Object?, Object?>>())
+        int.parse(m['clientIdentifier'] as String): _result(m, requests),
+    };
+    return List.unmodifiable([
+      for (var i = 0; i < requests.length; i++)
+        byIndex[i] ??
+            (throw TranslationFailedException(
+              'No translation was returned for request $i.',
+            )),
+    ]);
+  }
+
+  @override
+  Stream<TranslationResult> translateStream(
+    List<TranslationRequest> requests,
+    TranslationOptions options,
+  ) {
+    if (requests.isEmpty) return const Stream.empty();
+    return _idStream(
+      method: 'startStream',
+      arguments: {...options.toMap(), 'requests': _batch(requests)},
+      cancelMethod: 'cancelStream',
+      decode: (m) => _result(m, requests),
+    );
+  }
 }
