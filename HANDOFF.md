@@ -1,7 +1,7 @@
 # HANDOFF — on_device_translation
 
 iOS 26 以降の Apple Translation と NLLanguageRecognizer を Flutter から使うプラグイン。
-issue: mizou-co-jp/tasks#443。リポジトリ mizou-co-jp/on_device_translation（private）、作業枝 `dev`。
+issue: mizou-co-jp/tasks#443。リポジトリ mizou-co-jp/on_device_translation（public）、作業枝 `dev`。
 
 **2026-12-12 時点: GitHub は public、pub.dev に 0.1.0 公開済み。同日、発行元を mizou.co.jp に移し、GitHub Actions からの自動公開（タグ `v{{version}}`、push イベント）を有効にした。**次の版は version を上げて `v<版>` タグを push すれば公開される（0.1.0 は公開済みなので `v0.1.0` タグの push は失敗する）。
 
