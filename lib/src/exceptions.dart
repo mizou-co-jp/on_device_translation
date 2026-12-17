@@ -79,8 +79,10 @@ sealed class TranslationException implements Exception {
 /// The plugin was called on a platform other than iOS (Android, web,
 /// desktop). Apple's Translation framework only exists on Apple platforms.
 final class UnsupportedPlatformException extends TranslationException {
+  /// Creates a [UnsupportedPlatformException].
   const UnsupportedPlatformException(super.message);
 
+  /// Error code used on the platform channel.
   static const errorCode = 'unsupportedPlatform';
 
   @override
@@ -105,6 +107,7 @@ enum UnsupportedLanguageReason {
 
 /// The language or language pair cannot be translated on this device.
 final class UnsupportedLanguageException extends TranslationException {
+  /// Creates a [UnsupportedLanguageException].
   const UnsupportedLanguageException(
     super.message, {
     required this.reason,
@@ -112,6 +115,7 @@ final class UnsupportedLanguageException extends TranslationException {
     this.target,
   });
 
+  /// Error code used on the platform channel.
   static const errorCode = 'unsupportedLanguage';
 
   /// Which language was rejected.
@@ -132,12 +136,14 @@ final class UnsupportedLanguageException extends TranslationException {
 ///
 /// Call `OnDeviceTranslation.prepare`, or pass `downloadIfNeeded: true`.
 final class LanguageNotInstalledException extends TranslationException {
+  /// Creates a [LanguageNotInstalledException].
   const LanguageNotInstalledException(
     super.message, {
     this.source,
     this.target,
   });
 
+  /// Error code used on the platform channel.
   static const errorCode = 'notInstalled';
 
   /// The source language identifier, when known.
@@ -153,8 +159,10 @@ final class LanguageNotInstalledException extends TranslationException {
 /// No source language was given and it could not be identified from the
 /// text (`TranslationError.unableToIdentifyLanguage`).
 final class LanguageDetectionFailedException extends TranslationException {
+  /// Creates a [LanguageDetectionFailedException].
   const LanguageDetectionFailedException(super.message);
 
+  /// Error code used on the platform channel.
   static const errorCode = 'unableToIdentifyLanguage';
 
   @override
@@ -164,8 +172,10 @@ final class LanguageDetectionFailedException extends TranslationException {
 /// The text (or every text in a batch) was empty
 /// (`TranslationError.nothingToTranslate`).
 final class NothingToTranslateException extends TranslationException {
+  /// Creates a [NothingToTranslateException].
   const NothingToTranslateException(super.message);
 
+  /// Error code used on the platform channel.
   static const errorCode = 'nothingToTranslate';
 
   @override
@@ -176,8 +186,10 @@ final class NothingToTranslateException extends TranslationException {
 /// the system download sheet (`TranslationError.alreadyCancelled` or a Swift
 /// `CancellationError`).
 final class TranslationCancelledException extends TranslationException {
+  /// Creates a [TranslationCancelledException].
   const TranslationCancelledException(super.message);
 
+  /// Error code used on the platform channel.
   static const errorCode = 'cancelled';
 
   @override
@@ -187,8 +199,10 @@ final class TranslationCancelledException extends TranslationException {
 /// The system download sheet had to be shown, but the app has no visible
 /// window (for example it is in the background).
 final class PresentationUnavailableException extends TranslationException {
+  /// Creates a [PresentationUnavailableException].
   const PresentationUnavailableException(super.message);
 
+  /// Error code used on the platform channel.
   static const errorCode = 'presentationUnavailable';
 
   @override
@@ -197,12 +211,14 @@ final class PresentationUnavailableException extends TranslationException {
 
 /// Any other failure reported by the Translation framework.
 final class TranslationFailedException extends TranslationException {
+  /// Creates a [TranslationFailedException].
   const TranslationFailedException(
     super.message, {
     this.nativeDomain,
     this.nativeCode,
   });
 
+  /// Error code used on the platform channel.
   static const errorCode = 'translationFailed';
 
   /// The `NSError` domain of the native error.
