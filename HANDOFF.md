@@ -60,3 +60,7 @@ issue: mizou-co-jp/tasks#443。リポジトリ mizou-co-jp/on_device_translation
 
 1. 実機（iOS 26）で example を動かし、上の未確認点を潰す（特にダウンロードシートとキャンセル）。
 2. 問題なければ main に合流し、公開するか利用者に確認（pub.dev のアカウント・publisher、リポジトリの公開化）。
+
+## 2026-12-18 README と見本の磨き（#472）
+
+README 冒頭に概要・example の画面（`doc/images/example_home.png`）・Quick start を追加し、pubspec に `screenshots:` を追加。Platform support は podspec / Package.swift（iOS 26.0）と `isSupportedPlatform`（iOS のみ）で照合して正確。example は既定の対象言語を地域付き（ja-JP）に寄せ、debug 帯を消した。絵はシミュレータ iOS 27 で撮影したもので、翻訳の実行画面ではない（シミュレータ操作の許可が得られず起動直後の画面のみ。ステータスは unsupported と表示された）。版上げ・公開・タグは未実施。
