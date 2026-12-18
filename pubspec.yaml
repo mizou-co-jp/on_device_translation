@@ -3,6 +3,9 @@ description: Flutter bindings for Apple's Translation framework (iOS 26+) for on
 version: 0.1.1
 repository: https://github.com/mizou-co-jp/on_device_translation
 issue_tracker: https://github.com/mizou-co-jp/on_device_translation/issues
+screenshots:
+  - description: The example app, which lets you pick languages, check and download a pair, translate (single, batch, streamed) and detect a language.
+    path: doc/images/example_home.png
 topics:
   - translation
   - on-device

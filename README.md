@@ -1,8 +1,15 @@
 # on_device_translation
 
-On-device translation and language identification for Flutter, using Apple's
-[Translation](https://developer.apple.com/documentation/translation)
-framework and `NLLanguageRecognizer` on **iOS 26+**.
+Translate text and identify languages **on the device** in Flutter apps, using
+Apple's [Translation](https://developer.apple.com/documentation/translation)
+framework and `NLLanguageRecognizer` (iOS 26+). Text never leaves the device,
+and there are no API keys.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/mizou-co-jp/on_device_translation/main/doc/images/example_home.png" alt="The example app: language pickers, language status, and buttons for translate, batch, stream and language detection" width="300">
+</p>
+
+*The bundled `example/` app, running in the iOS Simulator.*
 
 - Language support: supported languages, and whether a pair is
   `installed`, `supported` (downloadable) or `unsupported`
@@ -11,8 +18,41 @@ framework and `NLLanguageRecognizer` on **iOS 26+**.
 - Language identification with confidence scores
 - Typed exceptions
 
-Text never leaves the device. No API keys, no network calls by the plugin
-(the system downloads language data once, with the user's consent).
+No network calls by the plugin (the system downloads language data once,
+with the user's consent).
+
+## Quick start
+
+1. Add the package and set your app's minimum iOS version to 26.0
+   (`platform :ios, '26.0'` in `ios/Podfile`, and `IPHONEOS_DEPLOYMENT_TARGET`
+   in Xcode):
+
+   ```sh
+   flutter pub add on_device_translation
+   ```
+
+2. Translate:
+
+   ```dart
+   import 'package:on_device_translation/on_device_translation.dart';
+
+   Future<void> main() async {
+     const translator = OnDeviceTranslation();
+
+     // Download the language pair if needed (shows the system sheet).
+     await translator.prepare(source: 'en', target: 'ja');
+
+     final result = await translator.translate(
+       'Good morning.',
+       source: 'en',
+       target: 'ja',
+     );
+     print(result.targetText);
+   }
+   ```
+
+   Call it from a running app (it needs a foreground window for the download
+   sheet), for example from a button handler.
 
 ## Platform support
 
@@ -28,7 +68,7 @@ Xcode). Both Swift Package Manager and CocoaPods are supported.
 
 No `Info.plist` keys or permissions are needed.
 
-## Usage
+## More examples
 
 ```dart
 import 'package:on_device_translation/on_device_translation.dart';
