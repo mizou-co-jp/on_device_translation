@@ -1,6 +1,6 @@
 name: on_device_translation
 description: Flutter bindings for Apple's Translation framework (iOS 26+) for on-device text translation, language downloads and detection.
-version: 0.1.1
+version: 0.1.2
 repository: https://github.com/mizou-co-jp/on_device_translation
 issue_tracker: https://github.com/mizou-co-jp/on_device_translation/issues
 topics:
