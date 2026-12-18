@@ -6,7 +6,6 @@ framework and `NLLanguageRecognizer` (iOS 26+). Text never leaves the device,
 and there are no API keys.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/mizou-co-jp/on_device_translation/main/doc/images/example_home.png" alt="The example app: language pickers, language status, and buttons for translate, batch, stream and language detection" width="300">
 </p>
 
 *The bundled `example/` app, running in the iOS Simulator.*
