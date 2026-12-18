@@ -5,6 +5,7 @@ import 'package:on_device_translation/on_device_translation.dart';
 
 void main() => runApp(
   MaterialApp(
+    debugShowCheckedModeBanner: false,
     title: 'on_device_translation',
     theme: ThemeData(colorSchemeSeed: Colors.teal),
     darkTheme: ThemeData(
@@ -61,7 +62,12 @@ class _ExamplePageState extends State<ExamplePage> {
     final languages = await _translator.supportedLanguages();
     setState(() {
       _languages = languages;
-      if (!languages.contains(_target)) _target = languages.first;
+      if (!languages.contains(_target)) {
+        _target = languages.firstWhere(
+          (l) => l.startsWith('$_target-'),
+          orElse: () => languages.first,
+        );
+      }
     });
     await _refreshStatus();
   });
