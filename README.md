@@ -5,11 +5,6 @@ Apple's [Translation](https://developer.apple.com/documentation/translation)
 framework and `NLLanguageRecognizer` (iOS 26+). Text never leaves the device,
 and there are no API keys.
 
-<p align="center">
-</p>
-
-*The bundled `example/` app, running in the iOS Simulator.*
-
 - Language support: supported languages, and whether a pair is
   `installed`, `supported` (downloadable) or `unsupported`
 - Language data downloads, with the system download sheet
